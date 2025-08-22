@@ -1,0 +1,151 @@
+Internet Engineering Task Force (IETF)               Request for Comments: XXXX
+Category: Informational                               Author: Swann Peri--Lunal
+                                                               Date: 2025-03-24
+
+Title: Jetpack Joyride Multiplayer Protocol (JJMP)
+
+Status of This Memo
+
+   This document describes the Jetpack Joyride Multiplayer Protocol (JJMP),
+   a TCP-based protocol for real-time multiplayer communication between a
+   server and multiple clients. This memo provides information for the
+   Internet community and is not an Internet Standards Track specification.
+
+Table of Contents
+
+   1. Introduction .................................................... 2
+   2. Protocol Overview ............................................... 3
+   3. Message Format .................................................. 4
+   4. Server Behavior ................................................. 6
+   5. Client Behavior ................................................. 8
+   6. Security Considerations ......................................... 10
+   7. IANA Considerations ............................................. 11
+   8. References ...................................................... 12
+
+1. Introduction
+
+   The Jetpack Joyride Multiplayer Protocol (JJMP) is a custom TCP-based
+   protocol designed for real-time multiplayer games. It facilitates
+   communication between a central server and multiple clients, enabling
+   position updates, collision detection, and disconnection handling.
+
+   This document specifies the protocol's message format, server and client
+   behavior, and considerations for secure communication.
+
+2. Protocol Overview
+
+   JJMP operates over TCP on port 4040. The server listens for incoming
+   connections and assigns a unique ID to each client. Clients send their
+   position updates to the server, which broadcasts the positions of all
+   clients to ensure synchronization.
+
+   Key features of JJMP include:
+   - Reliable delivery of position updates.
+   - Server-side collision detection.
+   - Notification of client disconnections.
+
+3. Message Format
+
+   All messages are plain-text strings terminated by a newline character.
+   The following message types are supported:
+
+   - ID Assignment:
+     Format: "ID <client_id>"
+     Example: "ID 1"
+
+   - Position Update:
+     Format: "<client_id> <x>,<y> <score> <life>"
+     Example: "1 375.0,275.0"
+
+   - Disconnection Notification:
+     Format: "DISCONNECT <client_id>"
+     Example: "DISCONNECT 1"
+
+   - Collision Notification:
+     Format: "COLLISION <client_id> <x>,<y>"
+     Example: "COLLISION 1 375.0,600.0"
+
+   - Game State Change:
+     Format: "START_GAME" or "END_GAME"
+     Example: "START_GAME"
+
+   - Player State Update:
+     Format: "PLAYER_STATE <serialized_state>"
+     Example: "PLAYER_STATE ID: 1, Score: 0, Life: 3, Position: (375.0,275.0)"
+
+   - Map Data:
+     Format: "MAP <map_data>"
+     Example: "MAP ##########R#S...*..E#R#...#....#R#........#R##########"
+
+   - Ready Status:
+     Format: "READY"
+     Example: "READY"
+
+   - Map Request:
+     Format: "NEED_MAP"
+     Example: "NEED_MAP"
+
+4. Server Behavior
+
+   The server performs the following tasks:
+   - Listens for incoming connections on port 4040.
+   - Assigns a unique ID to each client upon connection.
+   - Receives position updates from clients and validates them.
+   - Detects collisions and broadcasts collision notifications.
+   - Notifies all clients when a client disconnects.
+   - Manages game state transitions (e.g., waiting for players, starting the game).
+
+   Example server workflow:
+   1. Accept a new connection.
+   2. Assign an ID and send it to the client.
+   3. Process incoming position updates.
+   4. Broadcast updated positions and player states to all clients.
+   5. Handle disconnections and cleanup resources.
+
+5. Client Behavior
+
+   The client performs the following tasks:
+   - Connects to the server on port 4040.
+   - Receives an ID from the server upon connection.
+   - Sends position updates to the server at regular intervals.
+   - Processes position updates, collision notifications, and game state changes from the server.
+   - Handles disconnection gracefully.
+
+   Example client workflow:
+   1. Connect to the server.
+   2. Receive and store the assigned ID.
+   3. Continuously send position updates.
+   4. Update the local game state based on server messages.
+   5. Render the game state using the `Renderer` class.
+
+6. Security Considerations
+
+   JJMP does not include encryption or authentication mechanisms. It is
+   recommended to use a secure transport layer (e.g., TLS) to protect
+   sensitive data and prevent unauthorized access.
+
+7. IANA Considerations
+
+   This document does not require any actions from IANA.
+
+8. References
+
+   [RFC7322] Resnick, P., "RFC Style Guide", RFC 7322, DOI 10.17487/RFC7322,
+             September 2014, <https://www.rfc-editor.org/info/rfc7322>.
+
+
+# Map Header
+# Format: WIDTH HEIGHT, followed by optional metadata
+10 5
+# Legend:
+# '#' - boundary or wall
+# '.' - open space
+# '*' - coin
+# 'E' - electric hazard
+# 'S' - player start position
+
+##########
+#S...*..E#
+#...#....#
+#........#
+##########
